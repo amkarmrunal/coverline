@@ -384,6 +384,30 @@ describe("Validator rule checks", () => {
     expect(violations.some((v) => v.code === "SHIFT_MISMATCH")).toBe(true);
   });
 
+  it("flags ON_LEAVE when a manual edit leaves duties on a holiday, leave, or weekly off", () => {
+    const input = makeBaseInput();
+    for (const status of ["holiday", "leave", "weekly_off"] as const) {
+      const rd: RosterDay = {
+        id: `rd-${status}`,
+        roster_id: "r1",
+        employee_id: "e1",
+        date: "2027-01-10",
+        status,
+        locked: true,
+        reason: "Manual test",
+      };
+      const duty: Duty = {
+        id: `d-${status}`,
+        roster_day_id: `rd-${status}`,
+        brand_process_id: "bp1",
+        is_cover: false,
+        reason: "Manual test",
+      };
+      const violations = validateRoster(input, [rd], [duty]);
+      expect(violations.some((v) => v.code === "ON_LEAVE")).toBe(true);
+    }
+  });
+
   it("comp-off: working a holiday earns comp-off and approved extra work avoids OFFS_SHORT", () => {
     const input = makeBaseInput({
       holidays: [{ id: "h1", date: "2027-01-26", name: "Republic Day" }],
@@ -398,5 +422,152 @@ describe("Validator rule checks", () => {
     );
     // At least one of them must have covered the 365-day brand on Republic Day
     expect(Boolean(e1Holiday || e2Holiday)).toBe(true);
+  });
+});
+
+describe("Part 1 scheduling correctness checks", () => {
+  it("seed month January 2027 has ONLY the intentional gaps (Kaveri Craft on 26 Jan and Mallow Kids no-backup days)", () => {
+    const seed = createSeedData();
+    const res = generateRoster({
+      month: "2027-01",
+      pods: seed.pods,
+      employees: seed.employees,
+      brands: seed.brands,
+      brand_processes: seed.brand_processes,
+      coverage_overrides: seed.coverage_overrides,
+      assignments: seed.assignments,
+      holidays: seed.holidays,
+      unavailability: seed.unavailability,
+      leaves: seed.leaves,
+    });
+
+    const gapViolations = res.hard_violations.filter(
+      (v) => v.code === "GAP" || v.code === "UNDERSTAFFED"
+    );
+
+    // Every gap must belong to either Kaveri Craft on 2027-01-26 OR Mallow Kids (no-backup example)
+    const unexpected = gapViolations.filter(
+      (v) =>
+        !(v.brand_id === "brand-kaveri-craft" && v.date === "2027-01-26") &&
+        v.brand_id !== "brand-mallow-kids"
+    );
+    expect(unexpected).toEqual([]);
+
+    // And the planted Kaveri Craft gap on 26 Jan must definitely be present
+    expect(
+      gapViolations.some(
+        (v) => v.brand_id === "brand-kaveri-craft" && v.date === "2027-01-26"
+      )
+    ).toBe(true);
+
+    // Zero forbidden hard violations anywhere
+    const forbidden = res.hard_violations.filter((v) =>
+      ["ON_LEAVE", "NO_SKILL", "SHIFT_MISMATCH", "OVER_CAPACITY", "NO_REST", "OFFS_SHORT"].includes(v.code)
+    );
+    expect(forbidden).toEqual([]);
+  }, 15000);
+
+  it("owner and backup are not both off on the same required day in seed", () => {
+    const seed = createSeedData();
+    const res = generateRoster({
+      month: "2027-01",
+      pods: seed.pods,
+      employees: seed.employees,
+      brands: seed.brands,
+      brand_processes: seed.brand_processes,
+      coverage_overrides: seed.coverage_overrides,
+      assignments: seed.assignments,
+      holidays: seed.holidays,
+      unavailability: seed.unavailability,
+      leaves: seed.leaves,
+    });
+
+    const rdByEmpDate = new Map(
+      res.roster_days.map((rd) => [`${rd.employee_id}::${rd.date}`, rd])
+    );
+
+    // Check every paired single-owner + backup brand (excluding Kaveri Craft on 26 Jan where both have approved leave)
+    const bothOff: string[] = [];
+    for (const d of res.demand) {
+      if (d.brand_id === "brand-kaveri-craft" && d.date === "2027-01-26") continue;
+      const asgs = seed.assignments.filter((a) => a.brand_process_id === d.brand_process_id);
+      if (asgs.length < 2) continue;
+      const workingCount = asgs.filter(
+        (a) => rdByEmpDate.get(`${a.employee_id}::${d.date}`)?.status === "working"
+      ).length;
+      if (workingCount === 0) {
+        bothOff.push(`${d.brand_name} ${d.process} on ${d.date}`);
+      }
+    }
+    expect(bothOff).toEqual([]);
+  }, 15000);
+
+  it("a backup whose day is already full is not counted as available cover", () => {
+    const input = makeBaseInput({
+      employees: [
+        {
+          id: "e1",
+          name: "Owner",
+          pod_id: "pod-1",
+          skills: ["CS"],
+          shift_start: "09:00",
+          shift_end: "18:00",
+          daily_capacity_hours: 8,
+          offs_per_week: 1,
+          preferred_off_days: [0],
+          active: true,
+        },
+        {
+          id: "e2",
+          name: "Full Backup",
+          pod_id: "pod-1",
+          skills: ["CS"],
+          shift_start: "09:00",
+          shift_end: "18:00",
+          daily_capacity_hours: 8,
+          offs_per_week: 1,
+          preferred_off_days: [2],
+          active: true,
+        },
+      ],
+      brands: [
+        { id: "b1", name: "Main Brand", pod_id: "pod-1", handover_notes: "", client_contact: "" },
+        { id: "b2", name: "Full Brand", pod_id: "pod-1", handover_notes: "", client_contact: "" },
+      ],
+      brand_processes: [
+        {
+          id: "bp1",
+          brand_id: "b1",
+          process: "CS",
+          working_weekdays: [0, 1, 2, 3, 4, 5, 6],
+          works_public_holidays: true,
+          window_start: "09:00",
+          window_end: "18:00",
+          min_staff: 1,
+          effort_hours_per_person: 4,
+        },
+        {
+          id: "bp2",
+          brand_id: "b2",
+          process: "CS",
+          working_weekdays: [0, 1, 2, 3, 4, 5, 6],
+          works_public_holidays: true,
+          window_start: "09:00",
+          window_end: "18:00",
+          min_staff: 1,
+          effort_hours_per_person: 8, // fills e2 completely!
+        },
+      ],
+      assignments: [
+        { id: "a1", employee_id: "e1", brand_process_id: "bp1", role: "primary", priority: 1 },
+        { id: "a2", employee_id: "e2", brand_process_id: "bp1", role: "backup", priority: 1 },
+        { id: "a3", employee_id: "e2", brand_process_id: "bp2", role: "primary", priority: 1 },
+      ],
+    });
+
+    const res = generateRoster(input);
+    // e2 cannot take both 8h + 4h, so e1's off days must be reported as GAP (never OVER_CAPACITY)
+    expect(res.hard_violations.filter((v) => v.code === "OVER_CAPACITY")).toEqual([]);
+    expect(res.hard_violations.some((v) => v.code === "GAP" && v.brand_id === "b1")).toBe(true);
   });
 });

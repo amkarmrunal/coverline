@@ -201,7 +201,33 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
     }
   }
 
-  // Helper: count eligible assigned employees for a demand item on a date given current statuses
+  // Helper: estimate an employee's required primary workload hours on a date,
+  // excluding a specific demand item if they are already a primary owner on it.
+  function estimatePrimaryLoadOnDate(
+    empId: string,
+    date: string,
+    excludeBpId?: string
+  ): number {
+    const empAsgs = assignmentsByEmp.get(empId) ?? [];
+    if (empAsgs.length === 0) return 0;
+    const dayDemand = demandByDate.get(date) ?? [];
+    if (dayDemand.length === 0) return 0;
+
+    let hours = 0;
+    for (const item of dayDemand) {
+      if (item.brand_process_id === excludeBpId) continue;
+      const isPrimary = empAsgs.some(
+        (a) => a.brand_process_id === item.brand_process_id && a.role === "primary"
+      );
+      if (isPrimary) {
+        hours += item.effort_hours_per_person;
+      }
+    }
+    return hours;
+  }
+
+  // Helper: count eligible assigned employees for a demand item on a date,
+  // checking working status, skill, shift, AND spare daily capacity after their own primary load.
   function countEligibleForDemand(item: DemandItem, excludeEmpId?: string): number {
     const asgs = assignmentsByBp.get(item.brand_process_id) ?? [];
     const eligible = new Set<string>();
@@ -210,7 +236,13 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
       const emp = empMap.get(a.employee_id);
       if (!emp || !hasSkillAndShift(emp, item)) continue;
       const rd = rdByEmpDate.get(`${emp.id}::${item.date}`);
-      if (rd && rd.status === "working") {
+      if (!rd || rd.status !== "working") continue;
+      const loadExcludingThis = estimatePrimaryLoadOnDate(
+        emp.id,
+        item.date,
+        a.role === "primary" ? item.brand_process_id : undefined
+      );
+      if (loadExcludingThis + item.effort_hours_per_person <= emp.daily_capacity_hours + 1e-9) {
         eligible.add(emp.id);
       }
     }
@@ -269,7 +301,8 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
           let leavesGap = false;
           let leavesUnderstaffed = false;
 
-          // Highest cost: leaves a brand process short or completely uncovered
+          // Highest cost: leaves a brand process short or completely uncovered (capacity-aware)
+          // Also penalize taking the same day off as an owner/backup pair on a required process
           const dayDemand = demandByDate.get(date) ?? [];
           for (const item of dayDemand) {
             if (!empBpIds.has(item.brand_process_id)) continue;
@@ -281,6 +314,17 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
             } else if (remaining < item.min_staff) {
               cost += 400;
               leavesUnderstaffed = true;
+            }
+
+            // Avoid giving an owner and their backup the same day off
+            const peers = assignmentsByBp.get(item.brand_process_id) ?? [];
+            const anyPeerOff = peers.some((p) => {
+              if (p.employee_id === emp.id) return false;
+              const peerRd = rdByEmpDate.get(`${p.employee_id}::${date}`);
+              return !peerRd || peerRd.status !== "working";
+            });
+            if (anyPeerOff) {
+              cost += 300;
             }
           }
 
@@ -469,7 +513,20 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
               const rd = rdByEmpDate.get(`${emp.id}::${date}`);
               if (!rd || rd.status !== "working") return false;
               const usedToday = hoursTodayByEmp.get(emp.id) ?? 0;
-              return usedToday + item.effort_hours_per_person <= emp.daily_capacity_hours + 1e-9;
+              if (usedToday + item.effort_hours_per_person > emp.daily_capacity_hours + 1e-9) {
+                return false;
+              }
+              // For backup duties, do not steal capacity reserved for the backup's own primary duties today
+              if (a.role === "backup") {
+                const ownPrimaryLoad = estimatePrimaryLoadOnDate(emp.id, date);
+                if (
+                  Math.max(usedToday, ownPrimaryLoad) + item.effort_hours_per_person >
+                  emp.daily_capacity_hours + 1e-9
+                ) {
+                  return false;
+                }
+              }
+              return true;
             })
             .sort((a, b) => {
               // Primary before backup

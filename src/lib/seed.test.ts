@@ -43,18 +43,19 @@ describe("Phase 1 seed data invariants (Section 9)", () => {
     expect(assignedPrimaryEmployees.size).toBe(32);
   });
 
-  it("includes the planted Tamil CS unsolvable case and 16 Jan demo change", () => {
+  it("includes the planted Tamil CS case on 26 Jan (with a trained backup for other days) and 16 Jan demo change", () => {
     const data = createSeedData();
 
     const tamilSpecialists = data.employees.filter((e) =>
       e.skills.includes("Tamil CS")
     );
-    expect(tamilSpecialists).toHaveLength(1);
-    const tamilEmp = tamilSpecialists[0];
-    const tamilLeave = data.leaves.find(
-      (l) => l.employee_id === tamilEmp.id && l.date === "2027-01-26"
-    );
-    expect(tamilLeave?.status).toBe("approved");
+    expect(tamilSpecialists.length).toBe(2);
+    for (const emp of tamilSpecialists) {
+      const tamilLeave = data.leaves.find(
+        (l) => l.employee_id === emp.id && l.date === "2027-01-26"
+      );
+      expect(tamilLeave?.status).toBe("approved");
+    }
 
     const demoLeave = data.leaves.find(
       (l) => l.date === "2027-01-16" && l.status === "pending"

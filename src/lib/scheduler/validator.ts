@@ -123,8 +123,16 @@ export function validateRoster(
       );
     }
 
-    // Hard rule: ON_LEAVE (approved leave or non-working status)
+    // Hard rule: ON_LEAVE (approved leave or non-working status: holiday, weekly_off, leave, comp_off)
     if (approvedLeaveSet.has(empDateKey) || rd.status !== "working") {
+      const statusText =
+        rd.status === "holiday"
+          ? "a holiday"
+          : rd.status === "weekly_off"
+            ? "a weekly off"
+            : rd.status === "comp_off"
+              ? "comp-off"
+              : "approved leave";
       violations.push({
         id: `v-on-leave-${rd.employee_id}-${rd.date}-${duty.brand_process_id}`,
         severity: "hard",
@@ -133,7 +141,7 @@ export function validateRoster(
         brand_id: bp?.brand_id,
         brand_process_id: duty.brand_process_id,
         employee_id: rd.employee_id,
-        message: `${empName} is assigned to ${brandName} ${bp?.process ?? ""} on ${formatShortDate(rd.date)} but is marked ${rd.status.replace("_", " ")}.`,
+        message: `${empName} is assigned to ${brandName} ${bp?.process ?? ""} on ${formatShortDate(rd.date)}, which is ${statusText}.`,
       });
     }
 

@@ -53,7 +53,7 @@ export function createSeedData(): CoverLineData {
       id: "emp-03",
       name: "Priya Iyer",
       pod_id: "pod-northstar",
-      skills: [...STD_SKILLS],
+      skills: [...STD_SKILLS, "Tamil CS"],
       shift_start: "09:00",
       shift_end: "18:00",
       daily_capacity_hours: 8,
@@ -456,7 +456,7 @@ export function createSeedData(): CoverLineData {
       name: "Kaveri Craft",
       pod_id: "pod-northstar",
       handover_notes:
-        "Tamil-language phone and WhatsApp queue only. No non-Tamil backup is trained yet.",
+        "Tamil-language phone and WhatsApp queue only. Priya Iyer is the trained backup for normal days; both Karthik and Priya are on leave on 26 Jan.",
       client_contact: "support@kavericraft.in",
     },
     {
@@ -498,7 +498,7 @@ export function createSeedData(): CoverLineData {
       name: "Moss Botanics",
       pod_id: "pod-meridian",
       handover_notes:
-        "Single-owner account with no trained backup yet. Skincare routine advice uses the derm sheet.",
+        "Skincare routine advice uses the derm sheet. Copper Trail owner (Raghav) is the trained backup.",
       client_contact: "cx@mossbotanics.in",
     },
     {
@@ -556,7 +556,7 @@ export function createSeedData(): CoverLineData {
       name: "Mallow Kids",
       pod_id: "pod-solstice",
       handover_notes:
-        "No backup currently trained. Escalate any safety concern to founder immediately.",
+        "Intentional no-backup example: no backup trained yet. Escalate any safety concern to founder immediately.",
       client_contact: "help@mallowkids.in",
     },
     {
@@ -606,7 +606,7 @@ export function createSeedData(): CoverLineData {
       name: "Quill Paper",
       pod_id: "pod-harbor",
       handover_notes:
-        "No backup trained yet. Planner restock dates live in the Notion launch tracker.",
+        "Planner restock dates live in the Notion launch tracker. Juniper Pets owner (Kunal) is the trained backup.",
       client_contact: "desk@quillpaper.in",
     },
     {
@@ -678,91 +678,93 @@ export function createSeedData(): CoverLineData {
   }
 
   // --- Pod A: Northstar ---
-  // 1. Kettle & Kin (DEMO CHANGE: all 4 processes, 365 days, emp-01 owner, emp-02 backup)
-  addProcess("brand-kettle-kin", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 2.0, ["emp-01"], ["emp-02"]);
-  addProcess("brand-kettle-kin", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-01"], ["emp-02"]);
-  addProcess("brand-kettle-kin", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-01"], ["emp-02"]);
-  addProcess("brand-kettle-kin", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-01"], ["emp-02"]);
+  // Each owner's own brand totals at most 4.0h of their 8.0h capacity, leaving room to cover a paired brand.
+  // 1. Kettle & Kin (DEMO CHANGE: all 4 processes, 365 days, emp-01 owner, emp-02 backup) — 4.0h total
+  addProcess("brand-kettle-kin", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-01"], ["emp-02"]);
+  addProcess("brand-kettle-kin", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-01"], ["emp-02"]);
+  addProcess("brand-kettle-kin", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-01"], ["emp-02"]);
+  addProcess("brand-kettle-kin", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-01"], ["emp-02"]);
 
-  // 2. Loom Theory (emp-02, daily except holidays, backup emp-01)
+  // 2. Loom Theory (emp-02, daily except holidays, backup emp-01) — 3.5h total
   addProcess("brand-loom-theory", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-02"], ["emp-01"]);
   addProcess("brand-loom-theory", "ACC", ALL_DAYS, false, "09:00", "18:00", 1, 1.0, ["emp-02"], ["emp-01"]);
   addProcess("brand-loom-theory", "NDR", ALL_DAYS, false, "09:00", "18:00", 1, 1.0, ["emp-02"], ["emp-01"]);
 
-  // 3. Nori Naturals (emp-03, no Sundays or holidays, backup emp-04)
-  addProcess("brand-nori-naturals", "CS", NO_SUNDAY, false, "09:00", "18:00", 1, 2.0, ["emp-03"], ["emp-04"]);
+  // 3. Nori Naturals (emp-03, no Sundays or holidays, backup emp-04) — 4.0h total
+  addProcess("brand-nori-naturals", "CS", NO_SUNDAY, false, "09:00", "18:00", 1, 1.5, ["emp-03"], ["emp-04"]);
   addProcess("brand-nori-naturals", "Retention", NO_SUNDAY, false, "09:00", "18:00", 1, 1.5, ["emp-03"], ["emp-04"]);
   addProcess("brand-nori-naturals", "NDR", NO_SUNDAY, false, "09:00", "18:00", 1, 1.0, ["emp-03"], ["emp-04"]);
 
-  // 4. Salt & Cedar (emp-04, daily except holidays, backup emp-03)
+  // 4. Salt & Cedar (emp-04, daily except holidays, backup emp-03) — 3.5h total
   addProcess("brand-salt-cedar", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 2.0, ["emp-04"], ["emp-03"]);
   addProcess("brand-salt-cedar", "ACC", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-04"], ["emp-03"]);
 
-  // 5. Kaveri Craft (PLANTED UNSOLVABLE CASE: Tamil CS, all 365 days, emp-08 only, NO backup)
-  addProcess("brand-kaveri-craft", "Tamil CS", ALL_DAYS, true, "09:00", "18:00", 1, 4.0, ["emp-08"], []);
+  // 5. Kaveri Craft (PLANTED UNSOLVABLE CASE on 26 Jan: Tamil CS, all 365 days, emp-08 owner, emp-03 trained backup)
+  // Both emp-08 and emp-03 have approved leave on 26 Jan so only 26 Jan is unsolvable.
+  addProcess("brand-kaveri-craft", "Tamil CS", ALL_DAYS, true, "09:00", "18:00", 1, 3.0, ["emp-08"], ["emp-03"]);
 
   // 6. Terracotta Home (shared 3: emp-05, emp-06, emp-07, evening shift, CS min_staff 2)
-  addProcess("brand-terracotta-home", "CS", ALL_DAYS, true, "13:00", "22:00", 2, 2.5, ["emp-05", "emp-06"], ["emp-07"]);
-  addProcess("brand-terracotta-home", "ACC", ALL_DAYS, true, "13:00", "22:00", 1, 2.0, ["emp-05"], ["emp-07"]);
-  addProcess("brand-terracotta-home", "Retention", ALL_DAYS, true, "13:00", "22:00", 1, 2.0, ["emp-06"], ["emp-05"]);
-  addProcess("brand-terracotta-home", "NDR", ALL_DAYS, true, "13:00", "22:00", 1, 2.0, ["emp-07"], ["emp-06"]);
+  addProcess("brand-terracotta-home", "CS", ALL_DAYS, true, "13:00", "22:00", 2, 2.0, ["emp-05", "emp-06"], ["emp-07"]);
+  addProcess("brand-terracotta-home", "ACC", ALL_DAYS, true, "13:00", "22:00", 1, 1.5, ["emp-05"], ["emp-07"]);
+  addProcess("brand-terracotta-home", "Retention", ALL_DAYS, true, "13:00", "22:00", 1, 1.5, ["emp-06"], ["emp-05"]);
+  addProcess("brand-terracotta-home", "NDR", ALL_DAYS, true, "13:00", "22:00", 1, 1.5, ["emp-07"], ["emp-06"]);
 
   // --- Pod B: Meridian ---
-  // 7. Amber & Oak (emp-09, all 365 days, backup emp-10)
-  addProcess("brand-amber-oak", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 2.0, ["emp-09"], ["emp-10"]);
-  addProcess("brand-amber-oak", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-09"], ["emp-10"]);
-  addProcess("brand-amber-oak", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-09"], ["emp-10"]);
-  addProcess("brand-amber-oak", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-09"], ["emp-10"]);
+  // 7. Amber & Oak (emp-09, all 365 days, backup emp-10) — 4.0h total
+  addProcess("brand-amber-oak", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-09"], ["emp-10"]);
+  addProcess("brand-amber-oak", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-09"], ["emp-10"]);
+  addProcess("brand-amber-oak", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-09"], ["emp-10"]);
+  addProcess("brand-amber-oak", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-09"], ["emp-10"]);
 
-  // 8. Velvet Roost (emp-10, daily except holidays, backup emp-09)
+  // 8. Velvet Roost (emp-10, daily except holidays, backup emp-09) — 3.5h total
   addProcess("brand-velvet-roost", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-10"], ["emp-09"]);
   addProcess("brand-velvet-roost", "ACC", ALL_DAYS, false, "09:00", "18:00", 1, 1.0, ["emp-10"], ["emp-09"]);
   addProcess("brand-velvet-roost", "NDR", ALL_DAYS, false, "09:00", "18:00", 1, 1.0, ["emp-10"], ["emp-09"]);
 
-  // 9. Copper Trail (emp-11, no Sundays or holidays, backup emp-12)
+  // 9. Copper Trail (emp-11, no Sundays or holidays, backup emp-12) — 3.5h total
   addProcess("brand-copper-trail", "CS", NO_SUNDAY, false, "09:00", "18:00", 1, 2.0, ["emp-11"], ["emp-12"]);
   addProcess("brand-copper-trail", "Retention", NO_SUNDAY, false, "09:00", "18:00", 1, 1.5, ["emp-11"], ["emp-12"]);
 
-  // 10. Moss Botanics (emp-12, all 365 days, NO backup - visible risk)
-  addProcess("brand-moss-botanics", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 2.0, ["emp-12"], []);
-  addProcess("brand-moss-botanics", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-12"], []);
-  addProcess("brand-moss-botanics", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-12"], []);
+  // 10. Moss Botanics (emp-12, all 365 days, backup emp-11) — 4.0h total
+  addProcess("brand-moss-botanics", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-12"], ["emp-11"]);
+  addProcess("brand-moss-botanics", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-12"], ["emp-11"]);
+  addProcess("brand-moss-botanics", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-12"], ["emp-11"]);
 
-  // 11. Fable Goods (emp-13, daily except holidays, evening, backup emp-14)
+  // 11. Fable Goods (emp-13, daily except holidays, evening, backup emp-14) — 3.5h total
   addProcess("brand-fable-goods", "CS", ALL_DAYS, false, "13:00", "22:00", 1, 2.0, ["emp-13"], ["emp-14"]);
   addProcess("brand-fable-goods", "Retention", ALL_DAYS, false, "13:00", "22:00", 1, 1.5, ["emp-13"], ["emp-14"]);
 
   // 12. Bramble Studio (shared 3: emp-14, emp-15, emp-16, evening, CS min_staff 2)
-  addProcess("brand-bramble-studio", "CS", ALL_DAYS, false, "13:00", "22:00", 2, 2.5, ["emp-14", "emp-15"], ["emp-16"]);
-  addProcess("brand-bramble-studio", "ACC", ALL_DAYS, false, "13:00", "22:00", 1, 2.0, ["emp-15"], ["emp-14"]);
+  addProcess("brand-bramble-studio", "CS", ALL_DAYS, false, "13:00", "22:00", 2, 2.0, ["emp-14", "emp-15"], ["emp-16"]);
+  addProcess("brand-bramble-studio", "ACC", ALL_DAYS, false, "13:00", "22:00", 1, 1.5, ["emp-15"], ["emp-14"]);
   addProcess("brand-bramble-studio", "Retention", ALL_DAYS, false, "13:00", "22:00", 1, 1.5, ["emp-16"], ["emp-15"]);
   addProcess("brand-bramble-studio", "NDR", ALL_DAYS, false, "13:00", "22:00", 1, 1.5, ["emp-16"], ["emp-14"]);
 
   // --- Pod C: Solstice ---
-  // 13. Saffron Mill (emp-17, all 365 days, backup emp-18)
-  addProcess("brand-saffron-mill", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 2.0, ["emp-17"], ["emp-18"]);
-  addProcess("brand-saffron-mill", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-17"], ["emp-18"]);
-  addProcess("brand-saffron-mill", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-17"], ["emp-18"]);
-  addProcess("brand-saffron-mill", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-17"], ["emp-18"]);
+  // 13. Saffron Mill (emp-17, all 365 days, backup emp-18) — 4.0h total
+  addProcess("brand-saffron-mill", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-17"], ["emp-18"]);
+  addProcess("brand-saffron-mill", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-17"], ["emp-18"]);
+  addProcess("brand-saffron-mill", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-17"], ["emp-18"]);
+  addProcess("brand-saffron-mill", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-17"], ["emp-18"]);
 
-  // 14. Cinder & Clay (emp-18, no Sundays or holidays, backup emp-17)
+  // 14. Cinder & Clay (emp-18, no Sundays or holidays, backup emp-17) — 3.5h total
   addProcess("brand-cinder-clay", "CS", NO_SUNDAY, false, "09:00", "18:00", 1, 1.5, ["emp-18"], ["emp-17"]);
   addProcess("brand-cinder-clay", "ACC", NO_SUNDAY, false, "09:00", "18:00", 1, 1.0, ["emp-18"], ["emp-17"]);
   addProcess("brand-cinder-clay", "NDR", NO_SUNDAY, false, "09:00", "18:00", 1, 1.0, ["emp-18"], ["emp-17"]);
 
-  // 15. Pebble Pantry (emp-19, daily except holidays, backup emp-20)
+  // 15. Pebble Pantry (emp-19, daily except holidays, backup emp-20) — 3.5h total
   addProcess("brand-pebble-pantry", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 2.0, ["emp-19"], ["emp-20"]);
   addProcess("brand-pebble-pantry", "Retention", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-19"], ["emp-20"]);
 
-  // 16. Drift Linen (emp-20, all 365 days, backup emp-19)
+  // 16. Drift Linen (emp-20, all 365 days, backup emp-19) — 3.5h total
   addProcess("brand-drift-linen", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 2.0, ["emp-20"], ["emp-19"]);
   addProcess("brand-drift-linen", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-20"], ["emp-19"]);
 
-  // 17. Mallow Kids (emp-21, no Sundays or holidays, evening, NO backup - visible risk)
+  // 17. Mallow Kids (emp-21, no Sundays or holidays, evening, INTENTIONAL NO-BACKUP EXAMPLE) — 3.5h total
   addProcess("brand-mallow-kids", "CS", NO_SUNDAY, false, "13:00", "22:00", 1, 2.0, ["emp-21"], []);
   addProcess("brand-mallow-kids", "NDR", NO_SUNDAY, false, "13:00", "22:00", 1, 1.5, ["emp-21"], []);
 
-  // 18. Hearth & Co (emp-22, daily except holidays, evening, backup emp-21)
+  // 18. Hearth & Co (emp-22, daily except holidays, evening, backup emp-21) — 4.0h total
   addProcess("brand-hearth-co", "CS", ALL_DAYS, false, "13:00", "22:00", 1, 2.0, ["emp-22"], ["emp-21"]);
   addProcess("brand-hearth-co", "ACC", ALL_DAYS, false, "13:00", "22:00", 1, 1.0, ["emp-22"], ["emp-21"]);
   addProcess("brand-hearth-co", "Retention", ALL_DAYS, false, "13:00", "22:00", 1, 1.0, ["emp-22"], ["emp-21"]);
@@ -774,24 +776,24 @@ export function createSeedData(): CoverLineData {
   addProcess("brand-opal-skincare", "NDR", ALL_DAYS, true, "13:00", "22:00", 1, 1.5, ["emp-24"], ["emp-23"]);
 
   // --- Pod D: Harbor ---
-  // 20. Indigo Loom (emp-25, all 365 days, backup emp-26)
-  addProcess("brand-indigo-loom", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 2.0, ["emp-25"], ["emp-26"]);
-  addProcess("brand-indigo-loom", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-25"], ["emp-26"]);
-  addProcess("brand-indigo-loom", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-25"], ["emp-26"]);
-  addProcess("brand-indigo-loom", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-25"], ["emp-26"]);
+  // 20. Indigo Loom (emp-25, all 365 days, backup emp-26) — 4.0h total
+  addProcess("brand-indigo-loom", "CS", ALL_DAYS, true, "09:00", "18:00", 1, 1.5, ["emp-25"], ["emp-26"]);
+  addProcess("brand-indigo-loom", "ACC", ALL_DAYS, true, "09:00", "18:00", 1, 1.0, ["emp-25"], ["emp-26"]);
+  addProcess("brand-indigo-loom", "Retention", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-25"], ["emp-26"]);
+  addProcess("brand-indigo-loom", "NDR", ALL_DAYS, true, "09:00", "18:00", 1, 0.75, ["emp-25"], ["emp-26"]);
 
-  // 21. Tide & Salt (emp-26, daily except holidays, backup emp-25)
+  // 21. Tide & Salt (emp-26, daily except holidays, backup emp-25) — 3.5h total
   addProcess("brand-tide-salt", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-26"], ["emp-25"]);
   addProcess("brand-tide-salt", "ACC", ALL_DAYS, false, "09:00", "18:00", 1, 1.0, ["emp-26"], ["emp-25"]);
   addProcess("brand-tide-salt", "NDR", ALL_DAYS, false, "09:00", "18:00", 1, 1.0, ["emp-26"], ["emp-25"]);
 
-  // 22. Juniper Pets (emp-27, no Sundays or holidays, backup emp-28)
+  // 22. Juniper Pets (emp-27, no Sundays or holidays, backup emp-28) — 3.5h total
   addProcess("brand-juniper-pets", "CS", NO_SUNDAY, false, "09:00", "18:00", 1, 2.0, ["emp-27"], ["emp-28"]);
   addProcess("brand-juniper-pets", "Retention", NO_SUNDAY, false, "09:00", "18:00", 1, 1.5, ["emp-27"], ["emp-28"]);
 
-  // 23. Quill Paper (emp-28, daily except holidays, NO backup - visible risk)
-  addProcess("brand-quill-paper", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 2.0, ["emp-28"], []);
-  addProcess("brand-quill-paper", "ACC", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-28"], []);
+  // 23. Quill Paper (emp-28, daily except holidays, backup emp-27) — 3.5h total
+  addProcess("brand-quill-paper", "CS", ALL_DAYS, false, "09:00", "18:00", 1, 2.0, ["emp-28"], ["emp-27"]);
+  addProcess("brand-quill-paper", "ACC", ALL_DAYS, false, "09:00", "18:00", 1, 1.5, ["emp-28"], ["emp-27"]);
 
   // 24. Verbena Tea (shared 2: emp-29, emp-30, daily except holidays, evening)
   addProcess("brand-verbena-tea", "CS", ALL_DAYS, false, "13:00", "22:00", 1, 2.0, ["emp-29"], ["emp-30"]);
@@ -811,10 +813,17 @@ export function createSeedData(): CoverLineData {
   ];
 
   const leaves: Leave[] = [
-    // Planted unsolvable case: sole Tamil CS specialist approved off on 26 Jan
+    // Planted unsolvable case: both Tamil CS people are approved off on 26 Jan
     {
       id: "leave-kaveri-26",
       employee_id: "emp-08",
+      date: "2027-01-26",
+      type: "planned",
+      status: "approved",
+    },
+    {
+      id: "leave-kaveri-backup-26",
+      employee_id: "emp-03",
       date: "2027-01-26",
       type: "planned",
       status: "approved",
