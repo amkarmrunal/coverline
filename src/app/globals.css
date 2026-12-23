@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-mist: #EDF1F3;
+  --color-sheet: #FFFFFF;
+  --color-ink: #182044;
+  --color-ink-muted: #4B5373;
+  --color-line: #D4DCE2;
+  --color-ultramarine: #2B3FD6;
+  --color-marigold: #F2A900;
+  --color-raspberry: #C81E5B;
+  --color-pine: #0F7A66;
+
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+}
+
+* {
+  border-color: var(--color-line);
+}
+
+html,
+body {
+  background-color: var(--color-mist);
+  color: var(--color-ink);
+  font-family: var(--font-atkinson), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-bricolage), system-ui, sans-serif;
+}
+
+/* Visible keyboard focus */
+:focus-visible {
+  outline: 2px solid var(--color-ultramarine);
+  outline-offset: 2px;
+}
+
+/* Pattern helpers — never colour alone */
+.pattern-backup {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #F2A900,
+    #F2A900 4px,
+    #FFE08A 4px,
+    #FFE08A 8px
+  );
+}
+
+.pattern-gap {
+  background-color: #FDEBF1;
+  border: 1px dashed #C81E5B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
