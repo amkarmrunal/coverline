@@ -7,7 +7,7 @@ import {
   shiftCoversWindow,
 } from "./dates";
 import { buildMonthlyDemand } from "./demand";
-import type { Duty, RosterDay } from "@/lib/types";
+import type { Duty, RosterDay } from "@/lib/data/types";
 import type { CompOffEarned, ScheduleInput, Violation } from "./types";
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

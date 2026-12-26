@@ -8,7 +8,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import type { CoverLineData, EntityName } from "@/lib/types";
+import type { CoverLineData, EntityName } from "@/lib/data/types";
 
 export interface ActorSelection {
   mode: "manager" | "pod_lead";

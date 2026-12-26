@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAllData, publishRosterRecord } from "@/lib/server/store";
+import { getAllData, publishRosterRecord } from "@/lib/data/store";
 import { validateRoster } from "@/lib/scheduler";
 
 const publishSchema = z.object({

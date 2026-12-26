@@ -1,5 +1,5 @@
 import { connection, NextResponse } from "next/server";
-import { getAllData, getStorageMode } from "@/lib/server/store";
+import { getAllData, getStorageMode } from "@/lib/data/store";
 
 export async function GET() {
   await connection();

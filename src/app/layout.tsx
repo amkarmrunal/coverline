@@ -1,20 +1,30 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
-import { Atkinson_Hyperlegible, Bricolage_Grotesque } from "next/font/google";
+import {
+  Fraunces,
+  JetBrains_Mono,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 import { CoverLineProvider } from "@/components/CoverLineProvider";
 import { AppShell } from "@/components/AppShell";
 
-const bricolage = Bricolage_Grotesque({
+const fraunces = Fraunces({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
-  variable: "--font-bricolage",
+  variable: "--font-fraunces",
 });
 
-const atkinson = Atkinson_Hyperlegible({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-atkinson",
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-jakarta",
+});
+
+const jetbrains = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains",
 });
 
 export const metadata: Metadata = {
@@ -31,11 +41,17 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${atkinson.variable} h-full antialiased`}
+      className={`${fraunces.variable} ${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-mist text-ink font-sans">
         <CoverLineProvider>
-          <Suspense fallback={<div className="min-h-screen bg-mist p-6 text-sm text-ink-muted">Loading CoverLine...</div>}>
+          <Suspense
+            fallback={
+              <div className="min-h-screen bg-mist p-6 text-sm text-ink-muted">
+                Loading CoverLine...
+              </div>
+            }
+          >
             <AppShell>{children}</AppShell>
           </Suspense>
         </CoverLineProvider>

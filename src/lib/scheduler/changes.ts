@@ -6,7 +6,7 @@ import {
 } from "./dates";
 import { generateRoster } from "./engine";
 import { validateRoster } from "./validator";
-import type { Duty, RosterDay } from "@/lib/types";
+import type { Duty, RosterDay } from "@/lib/data/types";
 import type { ScheduleInput, Violation } from "./types";
 
 export interface RescueOption {
@@ -343,6 +343,71 @@ export function computeRescueOptions(
     .filter((d) => getWeekStartMonday(d) === targetMonday);
   const uniqueWeekDates = [...new Set(weekDates)].sort();
 
+  const baselineHardIds = new Set(
+    validateRoster(input, rosterDays, duties)
+      .filter((v) => v.severity === "hard")
+      .map((v) => v.id)
+  );
+
+  // Simulate applying a candidate rescue option and return true only if it creates
+  // zero NEW hard violations (e.g. no NO_REST, OVER_CAPACITY, ON_LEAVE, or new GAP).
+  function introducesNewHardViolation(
+    kind: RescueOption["kind"],
+    empId: string,
+    targetDate: string,
+    swapDate?: string
+  ): boolean {
+    const simDays = rosterDays.map((rd) => ({ ...rd }));
+    const simDuties = duties.map((d) => ({ ...d }));
+    const targetRd = simDays.find(
+      (rd) => rd.employee_id === empId && rd.date === targetDate
+    );
+    if (!targetRd) return true;
+
+    if (kind === "move_weekly_off" && swapDate) {
+      const swapRd = simDays.find(
+        (rd) => rd.employee_id === empId && rd.date === swapDate
+      );
+      if (swapRd) {
+        swapRd.status = "weekly_off";
+        for (let i = simDuties.length - 1; i >= 0; i--) {
+          if (simDuties[i].roster_day_id === swapRd.id) simDuties.splice(i, 1);
+        }
+      }
+    }
+
+    targetRd.status = "working";
+    if (
+      !simDuties.some(
+        (d) => d.roster_day_id === targetRd.id && d.brand_process_id === brandProcessId
+      )
+    ) {
+      simDuties.push({
+        id: `sim-${targetRd.id}-${brandProcessId}`,
+        roster_day_id: targetRd.id,
+        brand_process_id: brandProcessId,
+        is_cover: true,
+        reason: "Simulation",
+      });
+    }
+
+    const simInput: ScheduleInput =
+      kind === "work_off_comp_off"
+        ? {
+            ...input,
+            approved_extra_work_keys: [
+              ...(input.approved_extra_work_keys ?? []),
+              `${empId}::${targetDate}`,
+            ],
+          }
+        : input;
+
+    const after = validateRoster(simInput, simDays, simDuties).filter(
+      (v) => v.severity === "hard"
+    );
+    return after.some((v) => !baselineHardIds.has(v.id));
+  }
+
   // Option 1: Listed backup working today with spare capacity
   for (const asg of assigned.filter((a) => a.role === "backup")) {
     const emp = input.employees.find((e) => e.id === asg.employee_id);
@@ -355,6 +420,7 @@ export function computeRescueOptions(
     if (!rd || rd.status !== "working") continue;
     const used = hoursUsed(emp.id, date);
     if (used + bp.effort_hours_per_person > emp.daily_capacity_hours + 1e-9) continue;
+    if (introducesNewHardViolation("listed_backup", emp.id, date)) continue;
 
     options.push({
       id: `rescue-backup-${emp.id}-${date}-${brandProcessId}`,
@@ -364,13 +430,13 @@ export function computeRescueOptions(
       employee_name: emp.name,
       date,
       brand_process_id: brandProcessId,
-      side_effects: `Uses ${used + bp.effort_hours_per_person}h / ${emp.daily_capacity_hours}h capacity on ${formatShortDate(date)}.`,
+      side_effects: `Uses ${used + bp.effort_hours_per_person}h / ${emp.daily_capacity_hours}h on ${formatShortDate(date)}.`,
       creates_new_hard_violation: false,
     });
     if (options.length >= 3) return options;
   }
 
-  // Option 2: Move a weekly off inside the same week
+  // Option 2: Move a weekly off inside the same week (only if no new hard violation)
   for (const asg of assigned) {
     const emp = input.employees.find((e) => e.id === asg.employee_id);
     if (!emp || !emp.active) continue;
@@ -381,41 +447,44 @@ export function computeRescueOptions(
     const rd = rdByEmpDate.get(`${emp.id}::${date}`);
     if (!rd || rd.status !== "weekly_off" || rd.locked) continue;
 
-    const swapDate = uniqueWeekDates.find((d) => {
+    const validSwapDate = uniqueWeekDates.find((d) => {
       if (d === date) return false;
       const otherRd = rdByEmpDate.get(`${emp.id}::${d}`);
-      return otherRd && otherRd.status === "working" && !otherRd.locked;
+      if (!otherRd || otherRd.status !== "working" || otherRd.locked) return false;
+      return !introducesNewHardViolation("move_weekly_off", emp.id, date, d);
     });
 
-    if (swapDate) {
+    if (validSwapDate) {
       options.push({
-        id: `rescue-move-${emp.id}-${date}-${swapDate}-${brandProcessId}`,
+        id: `rescue-move-${emp.id}-${date}-${validSwapDate}-${brandProcessId}`,
         kind: "move_weekly_off",
-        title: `Move ${emp.name}'s off day to ${formatShortDate(swapDate)}`,
+        title: `Move ${emp.name}'s off day to ${formatShortDate(validSwapDate)}`,
         employee_id: emp.id,
         employee_name: emp.name,
         date,
         brand_process_id: brandProcessId,
-        swap_to_date: swapDate,
-        side_effects: `${emp.name} works ${formatShortDate(date)} and takes off on ${formatShortDate(swapDate)}. Check coverage on ${formatShortDate(swapDate)}.`,
+        swap_to_date: validSwapDate,
+        side_effects: `${emp.name} works ${formatShortDate(date)} and rests on ${formatShortDate(validSwapDate)}.`,
         creates_new_hard_violation: false,
       });
       if (options.length >= 3) return options;
     }
 
-    // Option 3: Work on weekly off for 1 comp-off
-    options.push({
-      id: `rescue-comp-${emp.id}-${date}-${brandProcessId}`,
-      kind: "work_off_comp_off",
-      title: `Ask ${emp.name} to work off day (comp-off)`,
-      employee_id: emp.id,
-      employee_name: emp.name,
-      date,
-      brand_process_id: brandProcessId,
-      side_effects: `Earns 1 comp-off for ${emp.name}. Does not count as OFFS_SHORT, but NO_REST still applies.`,
-      creates_new_hard_violation: false,
-    });
-    if (options.length >= 3) return options;
+    // Option 3: Work on weekly off for 1 comp-off (only if NO_REST & capacity stay valid)
+    if (!introducesNewHardViolation("work_off_comp_off", emp.id, date)) {
+      options.push({
+        id: `rescue-comp-${emp.id}-${date}-${brandProcessId}`,
+        kind: "work_off_comp_off",
+        title: `Ask ${emp.name} to work off day (comp-off)`,
+        employee_id: emp.id,
+        employee_name: emp.name,
+        date,
+        brand_process_id: brandProcessId,
+        side_effects: `Earns 1 comp-off for ${emp.name}. Rest-day rule still stays valid.`,
+        creates_new_hard_violation: false,
+      });
+      if (options.length >= 3) return options;
+    }
   }
 
   // Option 4: Skilled unassigned person (manager approval required)
@@ -432,6 +501,7 @@ export function computeRescueOptions(
   });
 
   for (const emp of skilledUnassigned) {
+    if (introducesNewHardViolation("assign_skilled_unassigned", emp.id, date)) continue;
     options.push({
       id: `rescue-unassigned-${emp.id}-${date}-${brandProcessId}`,
       kind: "assign_skilled_unassigned",

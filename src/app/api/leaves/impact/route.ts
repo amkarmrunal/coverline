@@ -4,7 +4,7 @@ import {
   getAllData,
   saveGeneratedRoster,
   updateEntityRecord,
-} from "@/lib/server/store";
+} from "@/lib/data/store";
 import { previewLeaveApproval } from "@/lib/scheduler";
 
 const schema = z.object({

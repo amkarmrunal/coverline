@@ -1,18 +1,20 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-mist: #EDF1F3;
-  --color-sheet: #FFFFFF;
-  --color-ink: #182044;
-  --color-ink-muted: #4B5373;
-  --color-line: #D4DCE2;
-  --color-ultramarine: #2B3FD6;
-  --color-marigold: #F2A900;
-  --color-raspberry: #C81E5B;
-  --color-pine: #0F7A66;
+  /* Warm pastel / beige / neutral palette */
+  --color-mist: #F5EFE6;
+  --color-sheet: #FFFDF9;
+  --color-ink: #2C2520;
+  --color-ink-muted: #6E6259;
+  --color-line: #E2D7C8;
+  --color-ultramarine: #4E7D6F;   /* Sage teal: covered & primary actions */
+  --color-marigold: #D8A657;      /* Warm honey: backup cover */
+  --color-raspberry: #C46363;     /* Dusty rose: gaps & alerts */
+  --color-pine: #7B88A8;          /* Soft dusty slate-lavender: leave */
 
-  --font-display: var(--font-bricolage), system-ui, sans-serif;
-  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
 
 * {
@@ -22,37 +24,98 @@
 html,
 body {
   background-color: var(--color-mist);
+  background-image: radial-gradient(circle at 12% 10%, rgba(255, 250, 240, 0.85), transparent 45%),
+    radial-gradient(circle at 88% 85%, rgba(226, 236, 229, 0.45), transparent 45%);
   color: var(--color-ink);
-  font-family: var(--font-atkinson), system-ui, sans-serif;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
 }
 
 h1,
 h2,
-h3,
-h4 {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
+h3 {
+  font-family: var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.02em;
 }
 
-/* Visible keyboard focus */
 :focus-visible {
   outline: 2px solid var(--color-ultramarine);
   outline-offset: 2px;
 }
 
-/* Pattern helpers — never colour alone */
+/* Soft editorial elevation */
+.shadow-soft {
+  box-shadow: 0 1px 2px rgba(44, 37, 32, 0.04), 0 4px 16px rgba(44, 37, 32, 0.04);
+}
+
+/* Friendly micro-animations — ends with transform: none so fixed modals never get trapped */
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  99% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes gentlePulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(196, 99, 99, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(196, 99, 99, 0);
+  }
+}
+
+.pulse-gap {
+  animation: gentlePulse 2.4s ease-in-out infinite;
+}
+
+/* Transit-map line segments — colour is never the only signal */
+.line-owner {
+  height: 4px;
+  border-radius: 999px;
+  background-color: #4E7D6F;
+}
+
+.line-backup {
+  height: 0;
+  border-top: 3px dashed #C7923E;
+}
+
+.line-gap {
+  height: 0;
+  border-top: 2px dotted #C46363;
+}
+
+/* Backup pill / cell helper */
 .pattern-backup {
   background-image: repeating-linear-gradient(
     -45deg,
-    #F2A900,
-    #F2A900 4px,
-    #FFE08A 4px,
-    #FFE08A 8px
+    #F3DFBC,
+    #F3DFBC 4px,
+    #E7C58B 4px,
+    #E7C58B 8px
   );
 }
 
 .pattern-gap {
-  background-color: #FDEBF1;
-  border: 1px dashed #C81E5B;
+  background-color: #FBEAEA;
+  border: 1px dashed #C46363;
+}
+
+/* Smooth rounded surface override for existing .rounded utilities */
+.rounded {
+  border-radius: 0.625rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

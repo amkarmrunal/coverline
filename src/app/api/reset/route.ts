@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getStorageMode, resetDemoData } from "@/lib/server/store";
+import { getStorageMode, resetDemoData } from "@/lib/data/store";
 
 export async function POST() {
   try {

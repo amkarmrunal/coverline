@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAllData, saveManualCellEdit } from "@/lib/server/store";
+import { getAllData, saveManualCellEdit } from "@/lib/data/store";
 import { validateRoster, type Violation } from "@/lib/scheduler";
-import type { Duty, RosterDay } from "@/lib/types";
+import type { Duty, RosterDay } from "@/lib/data/types";
 
 const manualEditSchema = z.object({
   month: z.string().regex(/^\d{4}-\d{2}$/),

@@ -1,6 +1,6 @@
 import { formatShortDate, shiftCoversWindow } from "./dates";
 import { buildMonthlyDemand } from "./demand";
-import type { CoverLineData, Duty, RosterDay } from "@/lib/types";
+import type { CoverLineData, Duty, RosterDay } from "@/lib/data/types";
 import type { Violation } from "./types";
 
 export interface RiskRadarItem {

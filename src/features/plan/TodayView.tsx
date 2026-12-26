@@ -7,7 +7,7 @@ import { useCoverLine } from "@/components/CoverLineProvider";
 import { useActiveRoster } from "@/components/useActiveRoster";
 import { computeFairnessMetrics, formatShortDate } from "@/lib/scheduler";
 
-export default function TodayPage() {
+export function TodayView() {
   const { data, loading, error, activePodId, month } = useCoverLine();
   const active = useActiveRoster();
   const [selectedDate, setSelectedDate] = useState("2027-01-26");
@@ -222,12 +222,7 @@ export default function TodayPage() {
             {active.riskRadar.slice(0, 10).map((risk) => (
               <li key={risk.id} className="py-2 flex flex-col sm:flex-row sm:justify-between gap-1">
                 <span>
-                  <Link
-                    href={`/brands/${risk.brand_id}`}
-                    className="font-bold hover:text-ultramarine hover:underline"
-                  >
-                    {risk.brand_name}
-                  </Link>{" "}
+                  <span className="font-bold">{risk.brand_name}</span>{" "}
                   ({risk.process}) — {risk.reason}
                 </span>
                 <span

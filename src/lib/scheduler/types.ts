@@ -11,7 +11,7 @@ import type {
   Roster,
   RosterDay,
   Unavailability,
-} from "@/lib/types";
+} from "@/lib/data/types";
 
 export type HardViolationCode =
   | "GAP"

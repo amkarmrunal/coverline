@@ -1,8 +1,6 @@
 "use client";
 
 import React, { useMemo } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { useCoverLine } from "@/components/CoverLineProvider";
 import { useActiveRoster } from "@/components/useActiveRoster";
@@ -14,11 +12,15 @@ import {
   CALENDAR_PRESETS,
   WEEKDAY_LABELS,
   detectCalendarPreset,
-} from "@/lib/types";
+} from "@/lib/data/types";
 
-export default function BrandDetailPage() {
-  const params = useParams<{ id: string }>();
-  const brandId = params.id;
+export function BrandDetailView({
+  brandId,
+  onClose,
+}: {
+  brandId: string;
+  onClose?: () => void;
+}) {
   const { data, loading, error, month } = useCoverLine();
   const active = useActiveRoster();
 
@@ -67,9 +69,15 @@ export default function BrandDetailPage() {
     return (
       <div className="bg-sheet border border-line rounded p-6 space-y-3">
         <p className="text-sm text-raspberry">Brand not found.</p>
-        <Link href="/" className="text-sm text-ultramarine font-bold hover:underline">
-          ← Back to Coverage
-        </Link>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-sm text-ultramarine font-bold hover:underline cursor-pointer"
+          >
+            ← Back to Plan
+          </button>
+        )}
       </div>
     );
   }
@@ -77,13 +85,16 @@ export default function BrandDetailPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link
-          href="/"
-          className="text-xs text-ink-muted hover:text-ultramarine inline-flex items-center gap-1 mb-2"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          Back to Coverage
-        </Link>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-xs text-ink-muted hover:text-ultramarine inline-flex items-center gap-1 mb-2 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Plan
+          </button>
+        )}
         <h1 className="text-2xl font-display font-bold tracking-tight">
           {brand.name}
         </h1>
@@ -166,11 +177,7 @@ export default function BrandDetailPage() {
         </h2>
         {!active.roster ? (
           <p className="text-sm text-ink-muted">
-            Generate the {month} roster on{" "}
-            <Link href="/" className="text-ultramarine font-bold hover:underline">
-              Coverage
-            </Link>{" "}
-            to inspect daily coverage.
+            Generate the {month} roster on Plan to inspect daily coverage.
           </p>
         ) : (
           <div className="grid grid-cols-7 sm:grid-cols-11 md:grid-cols-16 gap-1.5">

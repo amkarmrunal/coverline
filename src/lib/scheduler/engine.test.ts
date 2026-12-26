@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { createSeedData } from "@/lib/seed";
+import { createSeedData } from "@/lib/data/seed";
 import {
+  computeRescueOptions,
   generateRoster,
   validateRoster,
   type ScheduleInput,
 } from "@/lib/scheduler";
-import type { Duty, RosterDay } from "@/lib/types";
+import type { Duty, RosterDay } from "@/lib/data/types";
 
 function makeBaseInput(overrides: Partial<ScheduleInput> = {}): ScheduleInput {
   return {
@@ -569,5 +570,44 @@ describe("Part 1 scheduling correctness checks", () => {
     // e2 cannot take both 8h + 4h, so e1's off days must be reported as GAP (never OVER_CAPACITY)
     expect(res.hard_violations.filter((v) => v.code === "OVER_CAPACITY")).toEqual([]);
     expect(res.hard_violations.some((v) => v.code === "GAP" && v.brand_id === "b1")).toBe(true);
+  });
+
+  it("prevents 7 working days in a row across month boundaries and partial weeks", () => {
+    const prevDays: RosterDay[] = ["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"].map(
+      (date) => ({
+        id: `prev-e1-${date}`,
+        roster_id: "roster-2026-12",
+        employee_id: "e1",
+        date,
+        status: "working",
+        locked: false,
+        reason: "",
+      })
+    );
+    const input = makeBaseInput({ previous_roster_days: prevDays });
+    const res = generateRoster(input);
+    expect(res.hard_violations.filter((v) => v.code === "NO_REST")).toEqual([]);
+  });
+
+  it("computeRescueOptions never suggests a fix that creates a NO_REST or other new hard violation", () => {
+    const input = makeBaseInput({
+      assignments: [
+        { id: "a1", employee_id: "e1", brand_process_id: "bp1", role: "primary", priority: 1 },
+      ],
+    });
+    const res = generateRoster(input);
+    const firstGap = res.hard_violations.find((v) => v.code === "GAP" && v.date && v.brand_process_id);
+    expect(firstGap).toBeTruthy();
+
+    const opts = computeRescueOptions(
+      input,
+      res.roster_days,
+      res.duties,
+      firstGap!.date!,
+      firstGap!.brand_process_id!
+    );
+    for (const opt of opts) {
+      expect(opt.creates_new_hard_violation).toBe(false);
+    }
   });
 });

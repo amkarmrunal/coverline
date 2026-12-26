@@ -11,7 +11,7 @@ import {
   type RiskRadarItem,
   type Violation,
 } from "@/lib/scheduler";
-import type { Duty, Roster, RosterDay } from "@/lib/types";
+import type { Duty, Roster, RosterDay } from "@/lib/data/types";
 
 export interface ActiveRosterState {
   month: string;

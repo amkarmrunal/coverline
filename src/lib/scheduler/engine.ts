@@ -14,7 +14,7 @@ import type {
   Roster,
   RosterDay,
   RosterDayStatus,
-} from "@/lib/types";
+} from "@/lib/data/types";
 import type { DemandItem, ScheduleInput, ScheduleResult } from "./types";
 
 const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -364,7 +364,9 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
     }
   }
 
-    // Break any >6 consecutive working day streak (NO_REST) with the lowest-cost off day
+  // Step 3b: Enforce mandatory rest (max 6 consecutive working days, NO_REST)
+  // including across month boundaries via previous_roster_days and partial weeks.
+  // Also penalize days where giving an off leaves a brand uncovered.
   const prevRdByEmpDate = new Map<string, RosterDay>();
   for (const p of input.previous_roster_days ?? []) {
     prevRdByEmpDate.set(`${p.employee_id}::${p.date}`, p);
@@ -373,66 +375,74 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
     ...new Set([...monthDays, ...(input.previous_roster_days ?? []).map((p) => p.date)]),
   ].sort();
 
-  for (const emp of activeEmployees) {
-    const empAsgs = assignmentsByEmp.get(emp.id) ?? [];
-    const empBpIds = new Set(empAsgs.map((a) => a.brand_process_id));
+  function enforceMaxSixStreak() {
+    for (const emp of activeEmployees) {
+      const empAsgs = assignmentsByEmp.get(emp.id) ?? [];
+      const empBpIds = new Set(empAsgs.map((a) => a.brand_process_id));
 
-    let streakDates: string[] = [];
-    for (const date of allMonthAndPrevDates) {
-      const rd =
-        rdByEmpDate.get(`${emp.id}::${date}`) ??
-        prevRdByEmpDate.get(`${emp.id}::${date}`);
-      const isWorking = rd?.status === "working";
-      if (!isWorking) {
-        streakDates = [];
-        continue;
-      }
-
-      streakDates.push(date);
-      if (streakDates.length > 6) {
-        // Choose the lowest-cost non-locked day in the current month inside streakDates
-        const windowCandidates = streakDates.filter((d) => {
-          const r = rdByEmpDate.get(`${emp.id}::${d}`);
-          return r && !r.locked && r.status === "working";
-        });
-
-        let bestDate: string | null = null;
-        let bestCost = Number.POSITIVE_INFINITY;
-        for (const candDate of windowCandidates) {
-          let cost = 0;
-          const dayDemand = demandByDate.get(candDate) ?? [];
-          for (const item of dayDemand) {
-            if (!empBpIds.has(item.brand_process_id)) continue;
-            if (!hasSkillAndShift(emp, item)) continue;
-            const remaining = countEligibleForDemand(item, emp.id);
-            if (remaining === 0) cost += 1000;
-            else if (remaining < item.min_staff) cost += 400;
-          }
-          if (!emp.preferred_off_days.includes(getWeekday(candDate))) {
-            cost += 50;
-          }
-          const pk = `${emp.pod_id}::${candDate}`;
-          cost += (podOffCountByDate.get(pk) ?? 0) * 10;
-          // Slightly prefer later days in the window so we don't cluster offs
-          if (cost <= bestCost) {
-            bestCost = cost;
-            bestDate = candDate;
-          }
+      let streakDates: string[] = [];
+      for (const date of allMonthAndPrevDates) {
+        const rd =
+          rdByEmpDate.get(`${emp.id}::${date}`) ??
+          prevRdByEmpDate.get(`${emp.id}::${date}`);
+        const isWorking = rd?.status === "working";
+        if (!isWorking) {
+          streakDates = [];
+          continue;
         }
 
-        if (bestDate) {
-          const rdOff = rdByEmpDate.get(`${emp.id}::${bestDate}`)!;
-          rdOff.status = "weekly_off";
-          rdOff.reason = `Mandatory rest day on ${formatShortDate(bestDate)} to prevent working more than 6 days in a row.`;
-          const pk = `${emp.pod_id}::${bestDate}`;
-          podOffCountByDate.set(pk, (podOffCountByDate.get(pk) ?? 0) + 1);
-          // Reset streak to days after bestDate
-          const idx = streakDates.indexOf(bestDate);
-          streakDates = streakDates.slice(idx + 1);
+        streakDates.push(date);
+        if (streakDates.length > 6) {
+          const windowCandidates = streakDates.filter((d) => {
+            const r = rdByEmpDate.get(`${emp.id}::${d}`);
+            return r && !r.locked && r.status === "working";
+          });
+
+          let bestDate: string | null = null;
+          let bestCost = Number.POSITIVE_INFINITY;
+          for (const candDate of windowCandidates) {
+            let cost = 0;
+            const dayDemand = demandByDate.get(candDate) ?? [];
+            for (const item of dayDemand) {
+              if (!empBpIds.has(item.brand_process_id)) continue;
+              if (!hasSkillAndShift(emp, item)) continue;
+              const remaining = countEligibleForDemand(item, emp.id);
+              if (remaining === 0) cost += 1000;
+              else if (remaining < item.min_staff) cost += 400;
+              const peers = assignmentsByBp.get(item.brand_process_id) ?? [];
+              const anyPeerOff = peers.some((p) => {
+                if (p.employee_id === emp.id) return false;
+                const peerRd = rdByEmpDate.get(`${p.employee_id}::${candDate}`);
+                return !peerRd || peerRd.status !== "working";
+              });
+              if (anyPeerOff) cost += 300;
+            }
+            if (!emp.preferred_off_days.includes(getWeekday(candDate))) {
+              cost += 50;
+            }
+            const pk = `${emp.pod_id}::${candDate}`;
+            cost += (podOffCountByDate.get(pk) ?? 0) * 10;
+            if (cost <= bestCost) {
+              bestCost = cost;
+              bestDate = candDate;
+            }
+          }
+
+          if (bestDate) {
+            const rdOff = rdByEmpDate.get(`${emp.id}::${bestDate}`)!;
+            rdOff.status = "weekly_off";
+            rdOff.reason = `Mandatory rest day on ${formatShortDate(bestDate)} to prevent working more than 6 days in a row.`;
+            const pk = `${emp.pod_id}::${bestDate}`;
+            podOffCountByDate.set(pk, (podOffCountByDate.get(pk) ?? 0) + 1);
+            const idx = streakDates.indexOf(bestDate);
+            streakDates = streakDates.slice(idx + 1);
+          }
         }
       }
     }
   }
+
+  enforceMaxSixStreak();
 
   // Helper: assign duties for all dates using current rdByEmpDate statuses
   function assignAllDuties(): Duty[] {
@@ -686,8 +696,10 @@ export function generateRoster(input: ScheduleInput): ScheduleResult {
         const candidateHardCount = candidateViolations.filter(
           (v) => v.severity === "hard"
         ).length;
+        const beforeNoRest = currentViolations.filter((v) => v.code === "NO_REST").length;
+        const afterNoRest = candidateViolations.filter((v) => v.code === "NO_REST").length;
 
-        if (candidateHardCount < hardCount) {
+        if (candidateHardCount < hardCount && afterNoRest <= beforeNoRest) {
           duties = candidateDuties;
           currentViolations = candidateViolations;
           hardCount = candidateHardCount;

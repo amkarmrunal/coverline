@@ -3,29 +3,19 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Activity,
-  CalendarDays,
-  CalendarOff,
-  LayoutList,
-  RotateCcw,
-  Settings,
-  ShieldAlert,
-} from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { useCoverLine } from "./CoverLineProvider";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Coverage", icon: LayoutList },
-  { href: "/today", label: "Today", icon: Activity },
-  { href: "/roster", label: "Roster", icon: CalendarDays },
-  { href: "/leave", label: "Leave", icon: CalendarOff },
-  { href: "/drill", label: "Drill", icon: ShieldAlert },
-  { href: "/setup", label: "Setup", icon: Settings },
+  { href: "/", label: "Plan", match: (p: string) => p === "/" },
+  { href: "/roster", label: "Roster", match: (p: string) => p.startsWith("/roster") },
+  { href: "/changes", label: "Changes", match: (p: string) => p.startsWith("/changes") },
+  { href: "/team-and-rules", label: "Team and rules", match: (p: string) => p.startsWith("/team-and-rules") },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { data, storageMode, actor, setActor, resetDemoData } = useCoverLine();
+  const { data, actor, setActor, resetDemoData } = useCoverLine();
   const [resetting, setResetting] = useState(false);
 
   const actorOptions = [
@@ -45,7 +35,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   async function handleReset() {
     const confirmed = window.confirm(
-      "Reset all data back to the January 2027 demo seed? Any custom edits will be cleared."
+      "Reset all data back to the January 2027 demo data? Your edits will be cleared."
     );
     if (!confirmed) return;
     setResetting(true);
@@ -60,69 +50,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen bg-mist text-ink">
-      {/* Slim ink navigation rail (desktop) */}
-      <aside className="hidden md:flex md:w-[76px] md:shrink-0 flex-col bg-ink text-white sticky top-0 h-screen">
-        <Link
-          href="/"
-          className="flex flex-col items-center justify-center py-4 border-b border-white/15"
-          title="CoverLine"
-        >
-          <span className="font-display font-bold text-lg tracking-tight leading-none">
-            CL
-          </span>
-          <span className="mt-1.5 block w-7 h-1 bg-ultramarine rounded-[1px]" />
-        </Link>
-
-        <nav className="flex-1 flex flex-col gap-1 py-3 px-1.5" aria-label="Main">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 px-1 rounded text-[11px] font-medium transition-colors ${
-                  active
-                    ? "bg-ultramarine text-white"
-                    : "text-white/75 hover:text-white hover:bg-white/10"
-                }`}
-              >
-                <Icon className="w-4 h-4" strokeWidth={1.75} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        <div className="p-2 border-t border-white/15 text-center text-[10px] text-white/60">
-          Jan 2027
-        </div>
-      </aside>
-
-      {/* Main area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 bg-sheet border-b border-line px-4 md:px-6 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="min-h-screen flex flex-col text-ink">
+      {/* Warm translucent top navigation bar */}
+      <header className="sticky top-0 z-30 bg-sheet/90 backdrop-blur-md border-b border-line shadow-soft">
+        <div className="max-w-[1440px] mx-auto px-4 md:px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-6 min-w-0">
             <Link
               href="/"
-              className="font-display font-bold text-lg tracking-tight text-ink whitespace-nowrap"
+              className="font-display font-bold text-lg text-ink whitespace-nowrap flex items-center gap-2.5 group"
             >
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-ultramarine/15 transition-transform duration-200 group-hover:scale-105">
+                <span className="w-2.5 h-2.5 rounded-full bg-ultramarine" />
+              </span>
               CoverLine
             </Link>
-            <span
-              className="hidden sm:inline-block text-[11px] px-2 py-0.5 rounded border border-line text-ink-muted whitespace-nowrap"
-              title={
-                storageMode === "supabase"
-                  ? "Connected to Supabase Postgres (server-side)"
-                  : "Using local server-side JSON store (.data/coverline-store.json). Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local for Postgres."
-              }
+
+            <nav
+              className="hidden sm:flex items-center gap-1 bg-mist/70 p-1 rounded-full border border-line/70"
+              aria-label="Main"
             >
-              {storageMode === "supabase" ? "Supabase" : "Local store"}
-            </span>
+              {NAV_ITEMS.map((item) => {
+                const active = item.match(pathname);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm whitespace-nowrap transition-all duration-200 ${
+                      active
+                        ? "bg-sheet text-ink font-semibold shadow-sm border border-line/80"
+                        : "text-ink-muted hover:text-ink border border-transparent"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -149,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   });
                 }
               }}
-              className="h-8 text-xs sm:text-sm bg-sheet border border-line rounded px-2.5 text-ink max-w-[180px] sm:max-w-none"
+              className="h-9 text-xs bg-sheet border border-line rounded-full px-3 text-ink max-w-[175px] sm:max-w-none transition-colors hover:border-ultramarine/50"
             >
               {actorOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -162,46 +125,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={handleReset}
               disabled={resetting}
-              className="h-8 px-2.5 rounded border border-line bg-sheet hover:bg-mist text-xs sm:text-sm text-ink inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap cursor-pointer"
+              className="h-9 px-3 rounded-full border border-line bg-sheet hover:bg-mist text-xs font-medium text-ink inline-flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">
-                {resetting ? "Resetting..." : "Reset demo data"}
+              <RotateCcw className={`w-3.5 h-3.5 ${resetting ? "animate-spin" : ""}`} />
+              <span className="hidden md:inline">
+                {resetting ? "Resetting..." : "Reset demo"}
               </span>
             </button>
           </div>
-        </header>
+        </div>
 
-        {/* Mobile navigation bar */}
+        {/* Mobile menu row */}
         <nav
-          className="md:hidden flex overflow-x-auto bg-ink text-white border-b border-white/15 px-2 py-1.5 gap-1"
+          className="sm:hidden flex overflow-x-auto border-t border-line px-3 py-2 gap-1.5"
           aria-label="Mobile main"
         >
           {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
+            const active = item.match(pathname);
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs whitespace-nowrap ${
-                  active ? "bg-ultramarine text-white" : "text-white/80"
+                className={`px-3 py-1 rounded-full text-xs whitespace-nowrap transition-colors ${
+                  active
+                    ? "bg-ultramarine text-white font-semibold"
+                    : "text-ink-muted bg-mist/70"
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
+                {item.label}
               </Link>
             );
           })}
         </nav>
+      </header>
 
-        <main className="flex-1 p-4 md:p-6 max-w-[1440px] w-full mx-auto">
-          {children}
-        </main>
-      </div>
+      <main className="flex-1 p-4 md:p-6 max-w-[1440px] w-full mx-auto">
+        {children}
+      </main>
     </div>
   );
 }

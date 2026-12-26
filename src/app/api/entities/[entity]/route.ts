@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { createEntityRecord } from "@/lib/server/store";
-import { ENTITY_SCHEMAS, isValidEntityName } from "@/lib/validation";
+import { createEntityRecord } from "@/lib/data/store";
+import { ENTITY_SCHEMAS, isValidEntityName } from "@/lib/data/validation";
 
 export async function POST(
   request: Request,

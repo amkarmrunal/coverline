@@ -12,7 +12,7 @@ import {
   type AbsenceDrillResult,
 } from "@/lib/scheduler";
 
-export default function DrillPage() {
+export function DrillView() {
   const { data, loading, error, activePodId, month } = useCoverLine();
 
   const [empId, setEmpId] = useState("emp-01");
@@ -86,11 +86,8 @@ export default function DrillPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-display font-bold tracking-tight">
-          Absence drill &amp; fragility
-        </h1>
         <p className="text-sm text-ink-muted">
-          Simulate any absence without saving anything, inspect single-owner fragility, and see which cross-training removes the most risk.
+          Test any absence without saving anything, check fragility, and see which training removes the most risk.
         </p>
       </div>
 
@@ -162,8 +159,9 @@ export default function DrillPage() {
               <div className="space-y-2">
                 <div className="p-3 rounded border border-raspberry bg-[#FDEBF1] text-raspberry font-bold">
                   {drillResult.affected_brand_count} brand
-                  {drillResult.affected_brand_count === 1 ? "" : "s"} break across{" "}
-                  {drillResult.breaks.length} process-days if{" "}
+                  {drillResult.affected_brand_count === 1 ? "" : "s"} break on{" "}
+                  {drillResult.breaks.length} scheduled day
+                  {drillResult.breaks.length === 1 ? "" : "s"} if{" "}
                   {drillResult.employee_name} is away (nothing saved).
                 </div>
                 <ul className="divide-y divide-line border border-line rounded max-h-60 overflow-y-auto text-xs">
@@ -207,10 +205,10 @@ export default function DrillPage() {
               >
                 <span>{s.label}</span>
                 <Link
-                  href="/setup"
+                  href="/team-and-rules"
                   className="text-xs font-bold text-ultramarine hover:underline whitespace-nowrap"
                 >
-                  Add backup in Setup →
+                  Add backup in Team and rules →
                 </Link>
               </li>
             ))}
@@ -236,12 +234,7 @@ export default function DrillPage() {
             {fragility.map((row) => (
               <tr key={row.brand_id} className="hover:bg-mist/30">
                 <td className="py-2.5 px-3 font-bold whitespace-nowrap">
-                  <Link
-                    href={`/brands/${row.brand_id}`}
-                    className="hover:text-ultramarine hover:underline"
-                  >
-                    {row.brand_name}
-                  </Link>
+                  <span className="font-bold">{row.brand_name}</span>
                 </td>
                 <td className="py-2.5 px-3 text-ink-muted">
                   {row.primary_owner_names.join(", ") || "—"}

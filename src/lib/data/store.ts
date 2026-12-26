@@ -2,8 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { createSeedData } from "@/lib/seed";
-import type { CoverLineData, EntityName } from "@/lib/types";
+import { createSeedData } from "@/lib/data/seed";
+import type { CoverLineData, EntityName } from "@/lib/data/types";
 
 const DATA_DIR = path.join(process.cwd(), ".data");
 const DATA_FILE = path.join(DATA_DIR, "coverline-store.json");
@@ -98,13 +98,27 @@ export async function getAllData(): Promise<CoverLineData> {
     return readLocalStore();
   }
 
+  // Supabase PostgREST caps single responses at 1,000 rows by default.
+  // Paginate with .range() so large tables (roster_days, duties) are never truncated.
+  const PAGE_SIZE = 1000;
   const result = {} as Record<string, unknown[]>;
   for (const table of ALL_TABLES) {
-    const { data, error } = await supabase.from(table).select("*");
-    if (error) {
-      throw new Error(`Supabase read failed on ${table}: ${error.message}`);
+    const allRows: unknown[] = [];
+    let from = 0;
+    while (true) {
+      const { data, error } = await supabase
+        .from(table)
+        .select("*")
+        .range(from, from + PAGE_SIZE - 1);
+      if (error) {
+        throw new Error(`Supabase read failed on ${table}: ${error.message}`);
+      }
+      const chunk = data ?? [];
+      allRows.push(...chunk);
+      if (chunk.length < PAGE_SIZE) break;
+      from += PAGE_SIZE;
     }
-    result[table] = data ?? [];
+    result[table] = allRows;
   }
   return result as unknown as CoverLineData;
 }

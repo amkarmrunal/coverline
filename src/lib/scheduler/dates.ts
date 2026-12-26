@@ -1,4 +1,4 @@
-import type { Weekday } from "@/lib/types";
+import type { Weekday } from "@/lib/data/types";
 
 /**
  * All date helpers operate on YYYY-MM-DD strings using UTC to avoid

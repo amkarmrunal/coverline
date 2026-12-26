@@ -1,7 +1,7 @@
 import { formatShortDate, getWeekday, shiftCoversWindow } from "./dates";
 import { buildMonthlyDemand } from "./demand";
 import { computeCompOffsEarned } from "./validator";
-import type { CoverLineData, Duty, RosterDay } from "@/lib/types";
+import type { CoverLineData, Duty, RosterDay } from "@/lib/data/types";
 import type { ScheduleInput } from "./types";
 
 export interface AbsenceDrillBreak {

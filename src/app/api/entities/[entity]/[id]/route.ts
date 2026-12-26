@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { deleteEntityRecord, updateEntityRecord } from "@/lib/server/store";
-import { ENTITY_SCHEMAS, isValidEntityName } from "@/lib/validation";
+import { deleteEntityRecord, updateEntityRecord } from "@/lib/data/store";
+import { ENTITY_SCHEMAS, isValidEntityName } from "@/lib/data/validation";
 
 export async function PATCH(
   request: Request,

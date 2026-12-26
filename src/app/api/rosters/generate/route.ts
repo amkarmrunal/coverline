@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAllData, saveGeneratedRoster } from "@/lib/server/store";
+import { getAllData, saveGeneratedRoster } from "@/lib/data/store";
 import { generateRoster } from "@/lib/scheduler";
 
 const generateSchema = z.object({
