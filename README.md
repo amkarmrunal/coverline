@@ -96,3 +96,4 @@ src/
 ## Known Limitation
 
 The current scheduler is a **greedy algorithm with bounded local repair**, so a reported gap may not always be provably unavoidable on complex shared schedules. At larger scale, a constraint solver such as **Google OR-Tools CP-SAT** should be used.
+"# coverline" 
